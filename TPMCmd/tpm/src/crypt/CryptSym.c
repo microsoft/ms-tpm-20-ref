@@ -16,6 +16,21 @@
 
 FOR_EACH_SYM(KEY_BLOCK_SIZES)
 
+#define SYM_WRAPPER_DEF(ALG, alg)                                      \
+    void TpmCryptEncryptWrapper_##ALG(                                 \
+        tpmCryptKeySchedule_t* keySchedule, const BYTE* in, BYTE* out) \
+    {                                                                  \
+        TpmCryptEncrypt##ALG(SWIZZLE(&keySchedule->alg, in, out));     \
+    }                                                                  \
+    void TpmCryptDecryptWrapper_##ALG(                                 \
+        tpmCryptKeySchedule_t* keySchedule, const BYTE* in, BYTE* out) \
+    {                                                                  \
+        TpmCryptDecrypt##ALG(SWIZZLE(&keySchedule->alg, in, out));     \
+    }
+
+FOR_EACH_SYM(SYM_WRAPPER_DEF)
+#undef SYM_WRAPPER_DEF
+
 //** Initialization and Data Access Functions
 //
 //*** CryptSymInit()
@@ -108,7 +123,7 @@ LIB_EXPORT TPM_RC CryptSymmetricEncrypt(
     BYTE*                   pT;
     tpmCryptKeySchedule_t   keySchedule;
     INT16                   blockSize;
-    TpmCryptSetSymKeyCall_t encrypt;
+    TpmCryptSymCall_t       encrypt;
     BYTE*                   iv;
     BYTE                    defaultIv[MAX_SYM_BLOCK_SIZE] = {0};
     //
@@ -262,8 +277,8 @@ LIB_EXPORT TPM_RC CryptSymmetricDecrypt(
     tpmCryptKeySchedule_t   keySchedule;
     INT16                   blockSize;
     BYTE*                   iv;
-    TpmCryptSetSymKeyCall_t encrypt;
-    TpmCryptSetSymKeyCall_t decrypt;
+    TpmCryptSymCall_t       encrypt;
+    TpmCryptSymCall_t       decrypt;
     BYTE                    defaultIv[MAX_SYM_BLOCK_SIZE] = {0};
 
     // These are used but the compiler can't tell because they are initialized

@@ -54,7 +54,7 @@ void CryptCmacData(SMAC_STATES* state, UINT32 size, const BYTE* buffer)
     BYTE*                   key           = cmacState->symKey.t.buffer;
     UINT16                  keySizeInBits = cmacState->keySizeBits;
     tpmCryptKeySchedule_t   keySchedule;
-    TpmCryptSetSymKeyCall_t encrypt;
+    TpmCryptSymCall_t       encrypt;
     //
     // Set up the encryption values based on the algorithm
     switch(algorithm)
@@ -91,7 +91,7 @@ CryptCmacEnd(SMAC_STATES* state, UINT32 outSize, BYTE* outBuffer)
     BYTE*                   key           = cState->symKey.t.buffer;
     UINT16                  keySizeInBits = cState->keySizeBits;
     tpmCryptKeySchedule_t   keySchedule;
-    TpmCryptSetSymKeyCall_t encrypt;
+    TpmCryptSymCall_t       encrypt;
     TPM2B_IV                subkey = {{0, {0}}};
     BOOL                    xorVal;
     UINT16                  i;

@@ -11,6 +11,7 @@
 #include "OIDs.h"
 
 // Instance each of the hash descriptors based on the implemented algorithms
+FOR_EACH_HASH(HASH_DEF_WRAPPERS)
 FOR_EACH_HASH(HASH_DEF_TEMPLATE)
 // Instance a 'null' def.
 HASH_DEF NULL_Def = {{0}};

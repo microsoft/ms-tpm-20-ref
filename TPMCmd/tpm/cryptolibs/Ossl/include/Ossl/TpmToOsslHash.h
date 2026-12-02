@@ -154,6 +154,36 @@ typedef const BYTE* PCBYTE;
 #  define tpmHashStateExport_SM3_256 memcpy
 #  define tpmHashStateImport_SM3_256 memcpy
 
+#  define HASH_DEF_WRAPPERS(HASH, Hash)                                         \
+      static void tpmHashStartWrapper_##HASH(PANY_HASH_STATE state)             \
+      {                                                                         \
+          tpmHashStart_##HASH(&state->Hash);                                    \
+      }                                                                         \
+      static void tpmHashDataWrapper_##HASH(                                    \
+          PANY_HASH_STATE state, PCBYTE buffer, size_t size)                    \
+      {                                                                         \
+          tpmHashData_##HASH(&state->Hash, buffer, size);                       \
+      }                                                                         \
+      static void tpmHashEndWrapper_##HASH(BYTE* buffer, PANY_HASH_STATE state) \
+      {                                                                         \
+          tpmHashEnd_##HASH(buffer, &state->Hash);                              \
+      }                                                                         \
+      static void tpmHashStateCopyWrapper_##HASH(                               \
+          PANY_HASH_STATE to, PCANY_HASH_STATE from, size_t size)               \
+      {                                                                         \
+          tpmHashStateCopy_##HASH(&to->Hash, &from->Hash, size);                \
+      }                                                                         \
+      static void tpmHashStateExportWrapper_##HASH(                             \
+          BYTE* to, PCANY_HASH_STATE from, size_t size)                         \
+      {                                                                         \
+          tpmHashStateExport_##HASH(to, &from->Hash, size);                     \
+      }                                                                         \
+      static void tpmHashStateImportWrapper_##HASH(                             \
+          PANY_HASH_STATE to, const BYTE* from, size_t size)                    \
+      {                                                                         \
+          tpmHashStateImport_##HASH(&to->Hash, from, size);                     \
+      }
+
 #endif  // _CRYPT_HASH_C_
 
 #define LibHashInit()

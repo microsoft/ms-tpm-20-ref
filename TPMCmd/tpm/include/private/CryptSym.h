@@ -53,9 +53,21 @@ typedef union tpmCryptKeySchedule_t
 // or decrypt with the algorithm chosen by setting a function pointer to select
 // the algorithm that is used.
 
-#define ENCRYPT(keySchedule, in, out) encrypt(SWIZZLE(keySchedule, in, out))
+typedef void (*TpmCryptSymCall_t)(
+    tpmCryptKeySchedule_t* keySchedule, const BYTE* in, BYTE* out);
 
-#define DECRYPT(keySchedule, in, out) decrypt(SWIZZLE(keySchedule, in, out))
+#define SYM_WRAPPER_DECL(ALG, alg)                                      \
+    void TpmCryptEncryptWrapper_##ALG(                                  \
+        tpmCryptKeySchedule_t* keySchedule, const BYTE* in, BYTE* out); \
+    void TpmCryptDecryptWrapper_##ALG(                                  \
+        tpmCryptKeySchedule_t* keySchedule, const BYTE* in, BYTE* out);
+
+FOR_EACH_SYM(SYM_WRAPPER_DECL)
+#undef SYM_WRAPPER_DECL
+
+#define ENCRYPT(keySchedule, in, out) encrypt((keySchedule), (in), (out))
+
+#define DECRYPT(keySchedule, in, out) decrypt((keySchedule), (in), (out))
 
 // Note that the macros rely on 'encrypt' as local values in the
 // functions that use these macros. Those parameters are set by the macro that
@@ -64,12 +76,12 @@ typedef union tpmCryptKeySchedule_t
 #define ENCRYPT_CASE(ALG, alg)                                            \
     case TPM_ALG_##ALG:                                                   \
         TpmCryptSetEncryptKey##ALG(key, keySizeInBits, &keySchedule.alg); \
-        encrypt = (TpmCryptSetSymKeyCall_t)TpmCryptEncrypt##ALG;          \
+        encrypt = TpmCryptEncryptWrapper_##ALG;                           \
         break;
 #define DECRYPT_CASE(ALG, alg)                                            \
     case TPM_ALG_##ALG:                                                   \
         TpmCryptSetDecryptKey##ALG(key, keySizeInBits, &keySchedule.alg); \
-        decrypt = (TpmCryptSetSymKeyCall_t)TpmCryptDecrypt##ALG;          \
+        decrypt = TpmCryptDecryptWrapper_##ALG;                           \
         break;
 
 #endif  // CRYPT_SYM_H

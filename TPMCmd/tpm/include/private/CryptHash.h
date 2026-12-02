@@ -216,18 +216,25 @@ typedef const struct HASH_DEF_STRUCT
         ECDSA_HASH_REF  // ECDSA OID
 } HASH_DEF, *PHASH_DEF;
 
+#ifdef HASH_DEF_WRAPPERS
+#  define HASH_REF(op, HASH, methodType) &tpmHash##op##Wrapper_##HASH
+#else
+#  define HASH_DEF_WRAPPERS(HASH, Hash)
+#  define HASH_REF(op, HASH, methodType) (methodType*)&tpmHash##op##_##HASH
+#endif
+
 // Macro to fill in the HASH_DEF for an algorithm. For SHA1, the instance would be:
 //  HASH_DEF_TEMPLATE(Sha1, SHA1)
 // This handles the difference in capitalization for the various pieces.
 #define HASH_DEF_TEMPLATE(HASH, Hash)                               \
     HASH_DEF Hash##_Def =                                           \
         {{                                                          \
-             (HASH_START_METHOD*)&tpmHashStart_##HASH,              \
-             (HASH_DATA_METHOD*)&tpmHashData_##HASH,                \
-             (HASH_END_METHOD*)&tpmHashEnd_##HASH,                  \
-             (HASH_STATE_COPY_METHOD*)&tpmHashStateCopy_##HASH,     \
-             (HASH_STATE_EXPORT_METHOD*)&tpmHashStateExport_##HASH, \
-             (HASH_STATE_IMPORT_METHOD*)&tpmHashStateImport_##HASH, \
+             HASH_REF(Start, HASH, HASH_START_METHOD),              \
+             HASH_REF(Data, HASH, HASH_DATA_METHOD),                \
+             HASH_REF(End, HASH, HASH_END_METHOD),                  \
+             HASH_REF(StateCopy, HASH, HASH_STATE_COPY_METHOD),     \
+             HASH_REF(StateExport, HASH, HASH_STATE_EXPORT_METHOD), \
+             HASH_REF(StateImport, HASH, HASH_STATE_IMPORT_METHOD), \
          },                                                         \
          HASH##_BLOCK_SIZE,  /*block size */                        \
          HASH##_DIGEST_SIZE, /*data size */                         \
