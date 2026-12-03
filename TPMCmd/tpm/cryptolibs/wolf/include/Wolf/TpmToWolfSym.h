@@ -51,14 +51,20 @@ typedef void (*TpmCryptSetSymKeyCall_t)(void* keySchedule, BYTE* out, const BYTE
                        0,                                      \
                        AES_DECRYPTION)
 
-// Macros to alias encryption calls to specific algorithms. This should be used
-// sparingly. Currently, only used by CryptRand.c
+// Wrapper functions for encryption calls to specific algorithms. This should be used
+// sparingly. Currently, only used by CryptSym.c and CryptRand.c
 //
 // When using these calls, to call the AES block encryption code, the caller
 // should use:
 //      TpmCryptEncryptAES(SWIZZLE(keySchedule, in, out));
-#define TpmCryptEncryptAES wc_AesEncryptDirect
-#define TpmCryptDecryptAES wc_AesDecryptDirect
+static inline void TpmCryptEncryptAES(void* keySchedule, BYTE* out, const BYTE* in)
+{
+    (void)wc_AesEncryptDirect((Aes*)keySchedule, out, in);
+}
+static inline void TpmCryptDecryptAES(void* keySchedule, BYTE* out, const BYTE* in)
+{
+    (void)wc_AesDecryptDirect((Aes*)keySchedule, out, in);
+}
 #define tpmKeyScheduleAES  Aes
 
 typedef union tpmCryptKeySchedule_t tpmCryptKeySchedule_t;

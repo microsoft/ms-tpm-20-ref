@@ -104,7 +104,7 @@ typedef struct SMAC_STATE
     IF_IMPLEMENTED_SHA3_512(op)
 
 #define HASH_TYPE(HASH, Hash) tpmHashState##HASH##_t Hash;
-typedef union
+typedef union ANY_HASH_STATE
 {
     FOR_EACH_HASH(HASH_TYPE)
 // Additions for symmetric block cipher MAC
@@ -222,12 +222,12 @@ typedef const struct HASH_DEF_STRUCT
 #define HASH_DEF_TEMPLATE(HASH, Hash)                               \
     HASH_DEF Hash##_Def =                                           \
         {{                                                          \
-             (HASH_START_METHOD*)&tpmHashStart_##HASH,              \
-             (HASH_DATA_METHOD*)&tpmHashData_##HASH,                \
-             (HASH_END_METHOD*)&tpmHashEnd_##HASH,                  \
-             (HASH_STATE_COPY_METHOD*)&tpmHashStateCopy_##HASH,     \
-             (HASH_STATE_EXPORT_METHOD*)&tpmHashStateExport_##HASH, \
-             (HASH_STATE_IMPORT_METHOD*)&tpmHashStateImport_##HASH, \
+             &tpmHashStart_##HASH,                                  \
+             &tpmHashData_##HASH,                                   \
+             &tpmHashEnd_##HASH,                                    \
+             &tpmHashStateCopy_##HASH,                              \
+             &tpmHashStateExport_##HASH,                            \
+             &tpmHashStateImport_##HASH,                            \
          },                                                         \
          HASH##_BLOCK_SIZE,  /*block size */                        \
          HASH##_DIGEST_SIZE, /*data size */                         \

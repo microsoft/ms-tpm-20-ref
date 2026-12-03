@@ -64,12 +64,12 @@ typedef union tpmCryptKeySchedule_t
 #define ENCRYPT_CASE(ALG, alg)                                            \
     case TPM_ALG_##ALG:                                                   \
         TpmCryptSetEncryptKey##ALG(key, keySizeInBits, &keySchedule.alg); \
-        encrypt = (TpmCryptSetSymKeyCall_t)TpmCryptEncrypt##ALG;          \
+        encrypt = TpmCryptEncrypt##ALG;                                   \
         break;
 #define DECRYPT_CASE(ALG, alg)                                            \
     case TPM_ALG_##ALG:                                                   \
         TpmCryptSetDecryptKey##ALG(key, keySizeInBits, &keySchedule.alg); \
-        decrypt = (TpmCryptSetSymKeyCall_t)TpmCryptDecrypt##ALG;          \
+        decrypt = TpmCryptDecrypt##ALG;                                   \
         break;
 
 #endif  // CRYPT_SYM_H

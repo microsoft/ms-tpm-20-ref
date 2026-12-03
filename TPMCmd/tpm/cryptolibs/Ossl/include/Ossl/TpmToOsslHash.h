@@ -57,8 +57,14 @@ int sm3_final(unsigned char* md, SM3_CTX* c);
 
 #ifdef _CRYPT_HASH_C_
 
+_REDUCE_WARNING_LEVEL_(2)
+#  include <string.h>
+_NORMAL_WARNING_LEVEL_
+
 typedef BYTE*       PBYTE;
 typedef const BYTE* PCBYTE;
+
+union ANY_HASH_STATE;
 
 // Define the interface between CryptHash.c to the functions provided by the
 // library. For each method, define the calling parameters of the method and then
@@ -121,38 +127,80 @@ typedef const BYTE* PCBYTE;
           &(((const BYTE*)(from))[offsetof(HASH_STATE, state)]), \
           (hashStateTo)->def->contextSize)
 
-// Function aliases. The code in CryptHash.c uses the internal designation for the
-// functions. These need to be translated to the function names of the library.
-#  define tpmHashStart_SHA1          SHA1_Init
-#  define tpmHashData_SHA1           SHA1_Update
-#  define tpmHashEnd_SHA1            SHA1_Final
-#  define tpmHashStateCopy_SHA1      memcpy
-#  define tpmHashStateExport_SHA1    memcpy
-#  define tpmHashStateImport_SHA1    memcpy
-#  define tpmHashStart_SHA256        SHA256_Init
-#  define tpmHashData_SHA256         SHA256_Update
-#  define tpmHashEnd_SHA256          SHA256_Final
-#  define tpmHashStateCopy_SHA256    memcpy
-#  define tpmHashStateExport_SHA256  memcpy
-#  define tpmHashStateImport_SHA256  memcpy
-#  define tpmHashStart_SHA384        SHA384_Init
-#  define tpmHashData_SHA384         SHA384_Update
-#  define tpmHashEnd_SHA384          SHA384_Final
-#  define tpmHashStateCopy_SHA384    memcpy
-#  define tpmHashStateExport_SHA384  memcpy
-#  define tpmHashStateImport_SHA384  memcpy
-#  define tpmHashStart_SHA512        SHA512_Init
-#  define tpmHashData_SHA512         SHA512_Update
-#  define tpmHashEnd_SHA512          SHA512_Final
-#  define tpmHashStateCopy_SHA512    memcpy
-#  define tpmHashStateExport_SHA512  memcpy
-#  define tpmHashStateImport_SHA512  memcpy
-#  define tpmHashStart_SM3_256       sm3_init
-#  define tpmHashData_SM3_256        sm3_update
-#  define tpmHashEnd_SM3_256         sm3_final
-#  define tpmHashStateCopy_SM3_256   memcpy
-#  define tpmHashStateExport_SM3_256 memcpy
-#  define tpmHashStateImport_SM3_256 memcpy
+// Wrapper functions. The code in CryptHash.c uses the internal designation for the
+// functions. These wrap the library functions with signatures matching the
+// HASH_*_METHOD typedefs.
+static inline void OsslHashStateCopy(
+    union ANY_HASH_STATE* to, const union ANY_HASH_STATE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+static inline void OsslHashStateExport(
+    BYTE* to, const union ANY_HASH_STATE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+static inline void OsslHashStateImport(
+    union ANY_HASH_STATE* to, const BYTE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+
+#  define DEFINE_OSSL_HASH_WRAPPERS(HASH, initFn, updateFn, finalFn)      \
+      static inline void tpmHashStart_##HASH(union ANY_HASH_STATE* state) \
+      {                                                                   \
+          (void)initFn((tpmHashState##HASH##_t*)state);                   \
+      }                                                                   \
+      static inline void tpmHashData_##HASH(                              \
+          union ANY_HASH_STATE* state, PCBYTE buffer, size_t size)        \
+      {                                                                   \
+          (void)updateFn((tpmHashState##HASH##_t*)state, buffer, size);   \
+      }                                                                   \
+      static inline void tpmHashEnd_##HASH(BYTE*                 buffer,  \
+                                           union ANY_HASH_STATE* state)   \
+      {                                                                   \
+          (void)finalFn(buffer, (tpmHashState##HASH##_t*)state);          \
+      }
+
+#  if defined(__GNUC__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#  endif
+#  if ALG_SHA1
+DEFINE_OSSL_HASH_WRAPPERS(SHA1, SHA1_Init, SHA1_Update, SHA1_Final)
+#    define tpmHashStateCopy_SHA1   OsslHashStateCopy
+#    define tpmHashStateExport_SHA1 OsslHashStateExport
+#    define tpmHashStateImport_SHA1 OsslHashStateImport
+#  endif  // ALG_SHA1
+#  if ALG_SHA256
+DEFINE_OSSL_HASH_WRAPPERS(SHA256, SHA256_Init, SHA256_Update, SHA256_Final)
+#    define tpmHashStateCopy_SHA256   OsslHashStateCopy
+#    define tpmHashStateExport_SHA256 OsslHashStateExport
+#    define tpmHashStateImport_SHA256 OsslHashStateImport
+#  endif  // ALG_SHA256
+#  if ALG_SHA384
+DEFINE_OSSL_HASH_WRAPPERS(SHA384, SHA384_Init, SHA384_Update, SHA384_Final)
+#    define tpmHashStateCopy_SHA384   OsslHashStateCopy
+#    define tpmHashStateExport_SHA384 OsslHashStateExport
+#    define tpmHashStateImport_SHA384 OsslHashStateImport
+#  endif  // ALG_SHA384
+#  if ALG_SHA512
+DEFINE_OSSL_HASH_WRAPPERS(SHA512, SHA512_Init, SHA512_Update, SHA512_Final)
+#    define tpmHashStateCopy_SHA512   OsslHashStateCopy
+#    define tpmHashStateExport_SHA512 OsslHashStateExport
+#    define tpmHashStateImport_SHA512 OsslHashStateImport
+#  endif  // ALG_SHA512
+#  if ALG_SM3_256
+DEFINE_OSSL_HASH_WRAPPERS(SM3_256, sm3_init, sm3_update, sm3_final)
+#    define tpmHashStateCopy_SM3_256   OsslHashStateCopy
+#    define tpmHashStateExport_SM3_256 OsslHashStateExport
+#    define tpmHashStateImport_SM3_256 OsslHashStateImport
+#  endif  // ALG_SM3_256
+#  if defined(__GNUC__)
+#    pragma GCC diagnostic pop
+#  endif
+
+#  undef DEFINE_OSSL_HASH_WRAPPERS
 
 #endif  // _CRYPT_HASH_C_
 
