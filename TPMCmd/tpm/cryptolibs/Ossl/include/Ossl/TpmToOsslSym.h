@@ -72,14 +72,27 @@ typedef void (*TpmCryptSetSymKeyCall_t)(const BYTE* in, BYTE* out, void* keySche
 #define TpmCryptSetDecryptKeyAES(key, keySizeInBits, schedule) \
     AES_set_decrypt_key((key), (keySizeInBits), (tpmKeyScheduleAES*)(schedule))
 
-// Macros to alias encryption calls to specific algorithms. This should be used
+// Wrapper functions for encryption calls to specific algorithms. This should be used
 // sparingly. Currently, only used by CryptSym.c and CryptRand.c
 //
 // When using these calls, to call the AES block encryption code, the caller
 // should use:
 //      TpmCryptEncryptAES(SWIZZLE(keySchedule, in, out));
-#define TpmCryptEncryptAES AES_encrypt
-#define TpmCryptDecryptAES AES_decrypt
+#if defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+static inline void TpmCryptEncryptAES(const BYTE* in, BYTE* out, void* keySchedule)
+{
+    AES_encrypt(in, out, (const AES_KEY*)keySchedule);
+}
+static inline void TpmCryptDecryptAES(const BYTE* in, BYTE* out, void* keySchedule)
+{
+    AES_decrypt(in, out, (const AES_KEY*)keySchedule);
+}
+#if defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#endif
 #define tpmKeyScheduleAES  AES_KEY
 
 //***************************************************************
@@ -91,10 +104,18 @@ typedef void (*TpmCryptSetSymKeyCall_t)(const BYTE* in, BYTE* out, void* keySche
 #define TpmCryptSetDecryptKeySM4(key, keySizeInBits, schedule) \
     SM4_set_key((key), (tpmKeyScheduleSM4*)(schedule))
 
-// Macros to alias encryption calls to specific algorithms. This should be used
+// Wrapper functions for encryption calls to specific algorithms. This should be used
 // sparingly.
-#define TpmCryptEncryptSM4 SM4_encrypt
-#define TpmCryptDecryptSM4 SM4_decrypt
+#if ALG_SM4
+static inline void TpmCryptEncryptSM4(const BYTE* in, BYTE* out, void* keySchedule)
+{
+    SM4_encrypt(in, out, (const SM4_KEY*)keySchedule);
+}
+static inline void TpmCryptDecryptSM4(const BYTE* in, BYTE* out, void* keySchedule)
+{
+    SM4_decrypt(in, out, (const SM4_KEY*)keySchedule);
+}
+#endif  // ALG_SM4
 #define tpmKeyScheduleSM4  SM4_KEY
 
 //***************************************************************
@@ -106,10 +127,27 @@ typedef void (*TpmCryptSetSymKeyCall_t)(const BYTE* in, BYTE* out, void* keySche
 #define TpmCryptSetDecryptKeyCAMELLIA(key, keySizeInBits, schedule) \
     Camellia_set_key((key), (keySizeInBits), (tpmKeyScheduleCAMELLIA*)(schedule))
 
-// Macros to alias encryption calls to specific algorithms. This should be used
+// Wrapper functions for encryption calls to specific algorithms. This should be used
 // sparingly.
-#define TpmCryptEncryptCAMELLIA Camellia_encrypt
-#define TpmCryptDecryptCAMELLIA Camellia_decrypt
+#if ALG_CAMELLIA
+#  if defined(__GNUC__)
+#    pragma GCC diagnostic push
+#    pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#  endif
+static inline void TpmCryptEncryptCAMELLIA(
+    const BYTE* in, BYTE* out, void* keySchedule)
+{
+    Camellia_encrypt(in, out, (const CAMELLIA_KEY*)keySchedule);
+}
+static inline void TpmCryptDecryptCAMELLIA(
+    const BYTE* in, BYTE* out, void* keySchedule)
+{
+    Camellia_decrypt(in, out, (const CAMELLIA_KEY*)keySchedule);
+}
+#  if defined(__GNUC__)
+#    pragma GCC diagnostic pop
+#  endif
+#endif  // ALG_CAMELLIA
 #define tpmKeyScheduleCAMELLIA  CAMELLIA_KEY
 
 // Forward reference

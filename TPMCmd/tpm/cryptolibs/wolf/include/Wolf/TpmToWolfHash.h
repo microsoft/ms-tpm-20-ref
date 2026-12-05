@@ -49,8 +49,14 @@
 
 #ifdef _CRYPT_HASH_C_
 
+_REDUCE_WARNING_LEVEL_(2)
+#  include <string.h>
+_NORMAL_WARNING_LEVEL_
+
 typedef BYTE*       PBYTE;
 typedef const BYTE* PCBYTE;
+
+union ANY_HASH_STATE;
 
 // Define the interface between CryptHash.c to the functions provided by the
 // library. For each method, define the calling parameters of the method and then
@@ -113,34 +119,67 @@ typedef const BYTE* PCBYTE;
           &(((const BYTE*)(from))[offsetof(HASH_STATE, state)]), \
           (hashStateTo)->def->contextSize)
 
-// Function aliases. The code in CryptHash.c uses the internal designation for the
-// functions. These need to be translated to the function names of the library.
-//          Internal                    External
-//          Designation                 Designation
-#  define tpmHashStart_SHA1         wc_InitSha
-#  define tpmHashData_SHA1          wc_ShaUpdate
-#  define tpmHashEnd_SHA1           wc_ShaFinal
-#  define tpmHashStateCopy_SHA1     memcpy
-#  define tpmHashStateExport_SHA1   memcpy
-#  define tpmHashStateImport_SHA1   memcpy
-#  define tpmHashStart_SHA256       wc_InitSha256
-#  define tpmHashData_SHA256        wc_Sha256Update
-#  define tpmHashEnd_SHA256         wc_Sha256Final
-#  define tpmHashStateCopy_SHA256   memcpy
-#  define tpmHashStateExport_SHA256 memcpy
-#  define tpmHashStateImport_SHA256 memcpy
-#  define tpmHashStart_SHA384       wc_InitSha384
-#  define tpmHashData_SHA384        wc_Sha384Update
-#  define tpmHashEnd_SHA384         wc_Sha384Final
-#  define tpmHashStateCopy_SHA384   memcpy
-#  define tpmHashStateExport_SHA384 memcpy
-#  define tpmHashStateImport_SHA384 memcpy
-#  define tpmHashStart_SHA512       wc_InitSha512
-#  define tpmHashData_SHA512        wc_Sha512Update
-#  define tpmHashEnd_SHA512         wc_Sha512Final
-#  define tpmHashStateCopy_SHA512   memcpy
-#  define tpmHashStateExport_SHA512 memcpy
-#  define tpmHashStateImport_SHA512 memcpy
+// Wrapper functions. The code in CryptHash.c uses the internal designation for the
+// functions. These wrap the library functions with signatures matching the
+// HASH_*_METHOD typedefs.
+static inline void WolfHashStateCopy(
+    union ANY_HASH_STATE* to, const union ANY_HASH_STATE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+static inline void WolfHashStateExport(
+    BYTE* to, const union ANY_HASH_STATE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+static inline void WolfHashStateImport(
+    union ANY_HASH_STATE* to, const BYTE* from, size_t size)
+{
+    memcpy(to, from, size);
+}
+
+#  define DEFINE_WOLF_HASH_WRAPPERS(HASH, initFn, updateFn, finalFn)            \
+      static inline void tpmHashStart_##HASH(union ANY_HASH_STATE* state)       \
+      {                                                                         \
+          (void)initFn((tpmHashState##HASH##_t*)state);                         \
+      }                                                                         \
+      static inline void tpmHashData_##HASH(                                    \
+          union ANY_HASH_STATE* state, PCBYTE buffer, size_t size)              \
+      {                                                                         \
+          (void)updateFn((tpmHashState##HASH##_t*)state, buffer, (word32)size); \
+      }                                                                         \
+      static inline void tpmHashEnd_##HASH(union ANY_HASH_STATE* state,         \
+                                           BYTE*                 buffer)        \
+      {                                                                         \
+          (void)finalFn((tpmHashState##HASH##_t*)state, buffer);                \
+      }
+
+#  if ALG_SHA1
+DEFINE_WOLF_HASH_WRAPPERS(SHA1, wc_InitSha, wc_ShaUpdate, wc_ShaFinal)
+#    define tpmHashStateCopy_SHA1   WolfHashStateCopy
+#    define tpmHashStateExport_SHA1 WolfHashStateExport
+#    define tpmHashStateImport_SHA1 WolfHashStateImport
+#  endif  // ALG_SHA1
+#  if ALG_SHA256
+DEFINE_WOLF_HASH_WRAPPERS(SHA256, wc_InitSha256, wc_Sha256Update, wc_Sha256Final)
+#    define tpmHashStateCopy_SHA256   WolfHashStateCopy
+#    define tpmHashStateExport_SHA256 WolfHashStateExport
+#    define tpmHashStateImport_SHA256 WolfHashStateImport
+#  endif  // ALG_SHA256
+#  if ALG_SHA384
+DEFINE_WOLF_HASH_WRAPPERS(SHA384, wc_InitSha384, wc_Sha384Update, wc_Sha384Final)
+#    define tpmHashStateCopy_SHA384   WolfHashStateCopy
+#    define tpmHashStateExport_SHA384 WolfHashStateExport
+#    define tpmHashStateImport_SHA384 WolfHashStateImport
+#  endif  // ALG_SHA384
+#  if ALG_SHA512
+DEFINE_WOLF_HASH_WRAPPERS(SHA512, wc_InitSha512, wc_Sha512Update, wc_Sha512Final)
+#    define tpmHashStateCopy_SHA512   WolfHashStateCopy
+#    define tpmHashStateExport_SHA512 WolfHashStateExport
+#    define tpmHashStateImport_SHA512 WolfHashStateImport
+#  endif  // ALG_SHA512
+
+#  undef DEFINE_WOLF_HASH_WRAPPERS
 
 #endif  // _CRYPT_HASH_C_
 
