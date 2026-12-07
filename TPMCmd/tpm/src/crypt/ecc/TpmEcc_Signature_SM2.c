@@ -22,7 +22,6 @@ TPM_RC TpmEcc_SignEcSm2(Crypt_Int* bnR,  // OUT: 'r' component of the signature
 )
 {
     CRYPT_INT_MAX_INITIALIZED(bnE, digest);  // Don't know how big digest might be
-    CRYPT_ECC_NUM(bnN);
     CRYPT_ECC_NUM(bnK);
     CRYPT_ECC_NUM(bnT);  // temp
     CRYPT_POINT_VAR(Q1);
@@ -68,7 +67,7 @@ loop:
     if(ExtMath_IsZero(bnR))
         goto loop;
     ExtMath_Add(bnT, bnK, bnR);
-    if(ExtMath_UnsignedCmp(bnT, bnN) == 0)
+    if(ExtMath_UnsignedCmp(bnT, order) == 0)
         goto loop;
     // A6: Figure out s = ((1 + dA)^-1  (k - r  dA)) mod n,
     // if s=0, return to A3;
